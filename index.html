@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 계절 학습</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green:#7ab929; --green-d:#4f8a12; --green-l:#f1f8e6; --green-b:#b9dd8c;
+    --ink:#2b2f36; --muted:#6b7280; --line:#d6dbe3;
+    --red:#e5484d; --red-l:#fdecec; --blue:#2f6fe4; --blue-l:#e8f0ff;
+    --spring:#ff8fb1; --summer:#ffb020; --autumn:#e8743b; --winter:#5aa9e6;
+    --bg:#f6f8f3; --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif;line-height:1.5;-webkit-tap-highlight-color:transparent}
+  .wrap{max-width:1040px;margin:0 auto;padding:20px 16px 60px}
+
+  /* 헤더 */
+  .banner{display:flex;align-items:center;background:linear-gradient(90deg,var(--green),#a5d65a);border-radius:999px;overflow:hidden;color:#fff;box-shadow:0 3px 0 var(--green-d)}
+  .banner .lesson{background:var(--green-d);padding:8px 26px 8px 22px;font-family:'Jua',sans-serif;font-size:20px;clip-path:polygon(0 0,88% 0,100% 50%,88% 100%,0 100%)}
+  .banner .ttl{padding:8px 14px;font-family:'Jua',sans-serif;font-size:20px}
+  .topic{margin:14px 0 18px;border:2px solid var(--green-b);background:#fff;border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;font-weight:700;font-size:18px}
+  .topic .num{background:var(--green);color:#fff;border-radius:6px;font-size:13px;padding:2px 7px}
+
+  /* 탭 */
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+  .tab{border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 6px;font:inherit;font-weight:700;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;transition:.15s}
+  .tab small{font-weight:500;font-size:12px}
+  .tab.on{border-color:var(--green);color:var(--green-d);background:var(--green-l);box-shadow:0 3px 0 var(--green-b)}
+  .tab.done::after{content:'✓ 완료';font-size:11px;color:#fff;background:var(--green);border-radius:99px;padding:0 7px}
+
+  /* 섹션 */
+  section.act{display:none;background:#fff;border:2px solid #cfd6f0;border-radius:16px;padding:20px;box-shadow:0 6px 18px rgba(0,0,0,.04)}
+  section.act.on{display:block;animation:fade .25s}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}}
+  .q{display:flex;gap:8px;align-items:flex-start;font-weight:700;font-size:18px;margin:0 0 6px}
+  .q::before{content:'';flex:none;width:10px;height:10px;background:var(--ink);margin-top:9px}
+  .q em{font-style:normal;color:var(--red)}
+  .guide{color:var(--muted);font-size:14px;margin:0 0 14px 18px}
+
+  /* 보드 */
+  .pool{border:2px dashed var(--line);border-radius:14px;background:#fafbfc;padding:12px;margin-bottom:14px;transition:.15s}
+  .pool-head{font-size:13px;color:var(--muted);font-weight:700;margin-bottom:8px}
+  .zone-body{display:flex;flex-wrap:wrap;gap:8px;min-height:48px;align-content:flex-start}
+  .zones{display:grid;gap:12px}
+  .zone{border:2px dashed var(--green);border-radius:14px;background:var(--green-l);padding:10px;min-height:150px;transition:.15s;cursor:pointer}
+  .zone h3{margin:0 0 8px;text-align:center;font-family:'Jua',sans-serif;font-weight:400;font-size:20px;padding:4px;border-radius:8px;background:#fff}
+  .zone.z-spring{border-color:var(--spring);background:#fff3f6}.zone.z-spring h3{color:#d6406f}
+  .zone.z-summer{border-color:var(--summer);background:#fff8e8}.zone.z-summer h3{color:#c27a00}
+  .zone.z-autumn{border-color:var(--autumn);background:#fff1ea}.zone.z-autumn h3{color:#c2531c}
+  .zone.z-winter{border-color:var(--winter);background:#eef6fd}.zone.z-winter h3{color:#2b7bbd}
+  .zone.z-easy{border-color:#3fb37f;background:#ecf9f2}.zone.z-easy h3{color:#21875a}
+  .zone.z-hard{border-color:#9b6ef3;background:#f4effe}.zone.z-hard h3{color:#7446d6}
+  .zone.z-ai{border-color:var(--blue);background:var(--blue-l);min-height:170px}.zone.z-ai h3{color:var(--blue)}
+  .zone .zone-body{justify-content:center}
+  .over{outline:4px solid rgba(47,111,228,.35);outline-offset:2px;transform:scale(1.01)}
+  .pool.over{background:#f0f4fa}
+  .hint-target .zone,.hint-target.pool{animation:pulse 1s infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 4px rgba(47,111,228,.25)}}
+
+  /* 카드 */
+  .card{position:relative;background:var(--card);border:2px solid #cdd3dc;border-radius:12px;padding:8px 14px;font-weight:500;font-size:16px;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:0 2px 0 #cdd3dc;transition:transform .12s,border-color .15s,background .15s}
+  .card:hover{transform:translateY(-2px)}
+  .card.placeholder{opacity:.25}
+  .card.selected{border-color:var(--blue);box-shadow:0 0 0 3px rgba(47,111,228,.3)}
+  .card.ok{border-color:#3fb37f;background:#ecf9f2;box-shadow:0 2px 0 #3fb37f}
+  .card.ok::after{content:'✓';position:absolute;top:-9px;right:-9px;width:20px;height:20px;border-radius:50%;background:#3fb37f;color:#fff;font-size:12px;display:grid;place-items:center}
+  .card.bad{border-color:var(--red);background:var(--red-l);box-shadow:0 2px 0 var(--red);animation:shake .4s}
+  .card.bad::after{content:'✕';position:absolute;top:-9px;right:-9px;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;font-size:12px;display:grid;place-items:center}
+  .card.pop{animation:pop .25s}
+  @keyframes pop{50%{transform:scale(1.12)}}
+  @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .ghost{position:fixed;left:0;top:0;z-index:1000;pointer-events:none;cursor:grabbing;transform-origin:center;box-shadow:0 12px 24px rgba(0,0,0,.18);rotate:-3deg}
+
+  /* 버튼 & 피드백 */
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:center}
+  button.btn{font:inherit;font-weight:700;border:none;border-radius:12px;padding:10px 18px;cursor:pointer;transition:.12s}
+  .btn.check{background:var(--green);color:#fff;box-shadow:0 3px 0 var(--green-d)}
+  .btn.check:active{transform:translateY(2px);box-shadow:0 1px 0 var(--green-d)}
+  .btn.ghostbtn{background:#eef0f3;color:var(--ink)}
+  .btn.next{background:var(--blue);color:#fff;box-shadow:0 3px 0 #1d4fae}
+  .feedback{margin-top:14px;border-radius:12px;padding:0;overflow:hidden}
+  .feedback:not(:empty){padding:12px 16px;border:2px solid var(--line);background:#fbfcfd}
+  .feedback.win{border-color:#3fb37f;background:#ecf9f2}
+  .feedback .sum{font-weight:700;font-size:17px;margin-bottom:4px}
+  .feedback ul{margin:6px 0 0;padding-left:20px}
+  .feedback li{margin:3px 0}
+  .explain{margin-top:10px;background:#fff;border-left:5px solid var(--green);border-radius:8px;padding:10px 12px}
+  .explain b{color:var(--red)}
+  .why-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin-top:8px}
+  .why-grid div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px}
+  .why-grid b{display:block;font-size:14px}
+
+  /* 서술형 */
+  textarea{width:100%;min-height:80px;font:inherit;border:2px dashed var(--green);border-radius:12px;padding:10px 12px;resize:vertical;background:#fbfdf7}
+  textarea:focus{outline:none;border-style:solid}
+  .answer{display:none;margin-top:8px;color:var(--red);font-weight:700;text-align:center;background:#fff;border:2px dashed #f3b0b2;border-radius:12px;padding:10px}
+  .answer.show{display:block;animation:fade .25s}
+  .bridge{margin-top:16px;background:var(--blue-l);border-radius:12px;padding:12px 14px;font-weight:500}
+  hr.sep{border:none;border-top:2px dashed var(--line);margin:24px 0}
+
+  /* 표 */
+  .tbl-wrap{overflow-x:auto;margin-bottom:16px}
+  table{width:100%;border-collapse:collapse;min-width:480px;font-size:15px}
+  th,td{border:1px dashed #9fcf8a;padding:8px;text-align:center}
+  thead th{background:var(--green-l);font-weight:700}
+  tbody th{background:#fafbf7;font-weight:700;white-space:nowrap}
+  td.hl{background:#fff4c2;font-weight:700}
+
+  /* 온도 줄 */
+  .thermo{display:none;margin:4px 0 16px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:18px 26px 34px}
+  .thermo.show{display:block;animation:fade .25s}
+  .thermo .t-title{font-weight:700;margin-bottom:34px;font-size:15px}
+  .axis{position:relative;height:10px;border-radius:99px;background:linear-gradient(90deg,#5aa9e6,#9dd4a6,#ffd166,#ff7b54)}
+  .tick{position:absolute;top:14px;transform:translateX(-50%);font-size:12px;color:var(--muted)}
+  .dot{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;border:3px solid #fff;transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .dot span{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:700;background:#fff;padding:0 4px;border-radius:4px}
+  .dot.alt span{bottom:auto;top:20px}
+  .gap-note{margin-top:30px;font-size:14px;color:var(--muted);text-align:center}
+
+  .confetti{position:fixed;top:-20px;width:10px;height:14px;z-index:2000;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+
+  @media (max-width:720px){
+    .tabs{grid-template-columns:repeat(2,1fr)}
+    .banner .lesson,.banner .ttl{font-size:17px}
+    .topic{font-size:15px}
+    section.act{padding:14px}
+    .q{font-size:16px}
+    .card{font-size:15px;padding:7px 11px}
+    .zones{grid-template-columns:1fr 1fr !important}
+    .zones.one{grid-template-columns:1fr !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner"><div class="lesson">1차시</div><div class="ttl">활동지</div></div>
+  <div class="topic"><span class="num">01</span>(도입) 인공지능도 계절을 구분할 수 있을까?</div>
+
+  <nav class="tabs">
+    <button class="tab on" data-go="0">활동 1<small>계절별 특징</small></button>
+    <button class="tab" data-go="1">활동 2<small>AI는 어떻게 배울까</small></button>
+    <button class="tab" data-go="2">활동 3<small>평균기온만 쓴다면</small></button>
+    <button class="tab" data-go="3">활동 4<small>데이터 더하기</small></button>
+  </nav>
+
+  <!-- 활동 1 -->
+  <section class="act on" data-step="0">
+    <p class="q">내가 생각한 계절별 특징을 정리해 봅시다</p>
+    <p class="guide">카드를 끌어서 알맞은 계절 칸에 놓아 보세요. (카드를 한 번 누르고 칸을 눌러도 옮겨져요)</p>
+    <div class="board" data-act="features"></div>
+    <div class="actions">
+      <button class="btn check" data-check="features">정답 확인</button>
+      <button class="btn ghostbtn" data-reset="features">다시 하기</button>
+      <button class="btn ghostbtn" data-solve="features">정답 보기</button>
+    </div>
+    <div class="feedback" data-fb="features"></div>
+
+    <hr class="sep">
+    <p class="q">어떻게 계절별 특징을 구분 지을 수 있었을까요?</p>
+    <textarea placeholder="내 생각을 적어 보세요."></textarea>
+    <div class="actions"><button class="btn ghostbtn" data-show="ans1">예시 답 보기</button></div>
+    <div class="answer" id="ans1">직접 겪은 경험, 눈으로 본 모습, 느낌이나 기억 등</div>
+    <div class="bridge">🤖 그런데 인공지능은 봄꽃을 직접 보거나 추위를 느껴 본 적이 없어요. 그렇다면 인공지능은 무엇으로 계절을 배울 수 있을까요?</div>
+    <div class="actions"><button class="btn next" data-go="1">다음 활동 →</button></div>
+  </section>
+
+  <!-- 활동 2 -->
+  <section class="act" data-step="1">
+    <p class="q"><span><em>인공지능</em>은 계절별 특징을 어떻게 학습하면 좋을까요?</span></p>
+    <p class="guide">인공지능에게 계절을 가르칠 때 도움이 되는 데이터 카드만 골라 바구니에 넣어 보세요. 계절과 관계없는 <b>이상한 카드</b>도 섞여 있어요!</p>
+    <div class="board" data-act="learn"></div>
+    <div class="actions">
+      <button class="btn check" data-check="learn">정답 확인</button>
+      <button class="btn ghostbtn" data-reset="learn">다시 하기</button>
+      <button class="btn ghostbtn" data-solve="learn">정답 보기</button>
+    </div>
+    <div class="feedback" data-fb="learn"></div>
+    <div class="actions"><button class="btn next" data-go="2">다음 활동 →</button></div>
+  </section>
+
+  <!-- 활동 3 -->
+  <section class="act" data-step="2">
+    <p class="q">다음 데이터로 인공지능에게 계절을 잘 학습시키기 위해 함께 고민해 봅시다.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>계절</th><th>봄</th><th>여름</th><th>가을</th><th>겨울</th></tr></thead>
+        <tbody>
+          <tr><th>평균기온(℃)</th><td class="hl">12.3</td><td class="hl">24.7</td><td class="hl">14.7</td><td class="hl">-0.3</td></tr>
+          <tr><th>합계 강수량(mm)</th><td>213.4</td><td>892.1</td><td>244.8</td><td>67.1</td></tr>
+          <tr><th>평균 상대습도(%)</th><td>56.4</td><td>71.8</td><td>62.9</td><td>56.1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="q"><span><em>평균기온</em>만 사용한다면 <em>쉽게 구분되고 어렵게 구분되는 계절</em>은 무엇일까요?</span></p>
+    <p class="guide">계절 카드를 끌어서 알맞은 칸에 넣어 보세요.</p>
+    <div class="actions" style="justify-content:flex-start;margin:0 0 10px">
+      <button class="btn ghostbtn" data-show="thermo">🌡️ 힌트: 기온을 줄 위에 세워 보기</button>
+    </div>
+    <div class="thermo" id="thermo">
+      <div class="t-title">평균기온 줄 세우기 (℃)</div>
+      <div class="axis" id="axis"></div>
+      <div class="gap-note">점과 점 사이가 가까울수록 기온만으로는 헷갈리기 쉬워요.</div>
+    </div>
+    <div class="board" data-act="temp"></div>
+    <div class="actions">
+      <button class="btn check" data-check="temp">정답 확인</button>
+      <button class="btn ghostbtn" data-reset="temp">다시 하기</button>
+      <button class="btn ghostbtn" data-solve="temp">정답 보기</button>
+    </div>
+    <div class="feedback" data-fb="temp"></div>
+    <div class="actions"><button class="btn next" data-go="3">다음 활동 →</button></div>
+  </section>
+
+  <!-- 활동 4 -->
+  <section class="act" data-step="3">
+    <p class="q"><span><em>더 정확한 학습</em>을 위해 어떤 데이터를 추가하면 좋을까?</span></p>
+    <p class="guide">표에는 이미 기온·강수량·습도가 있어요. 특히 <b>봄과 가을</b>을 잘 구분하려면 어떤 데이터가 더 필요할까요? 쓸모 있는 카드만 골라 넣어 보세요.</p>
+    <div class="board" data-act="more"></div>
+    <div class="actions">
+      <button class="btn check" data-check="more">정답 확인</button>
+      <button class="btn ghostbtn" data-reset="more">다시 하기</button>
+      <button class="btn ghostbtn" data-solve="more">정답 보기</button>
+    </div>
+    <div class="feedback" data-fb="more"></div>
+  </section>
+</div>
+
+<script>
+const DATA = {
+  features: {
+    zones: [
+      {id:'spring', label:'🌸 봄'}, {id:'summer', label:'☀️ 여름'},
+      {id:'autumn', label:'🍁 가을'}, {id:'winter', label:'⛄ 겨울'}
+    ],
+    cards: [
+      {t:'날씨가 따뜻해진다', a:'spring'}, {t:'벚꽃이 핀다', a:'spring'}, {t:'꽃가루가 날린다', a:'spring'}, {t:'개나리가 핀다', a:'spring'},
+      {t:'기온이 높고 덥다', a:'summer'}, {t:'비가 자주 온다', a:'summer'}, {t:'습도가 높다', a:'summer'}, {t:'매미가 운다', a:'summer'},
+      {t:'날씨가 선선해진다', a:'autumn'}, {t:'단풍이 생긴다', a:'autumn'}, {t:'맑은 날이 많다', a:'autumn'}, {t:'낙엽이 떨어진다', a:'autumn'},
+      {t:'춥다', a:'winter'}, {t:'눈이 내린다', a:'winter'}, {t:'두꺼운 옷을 입는다', a:'winter'}, {t:'입김이 난다', a:'winter'}
+    ],
+    done: '모든 계절의 특징을 잘 정리했어요! 우리는 <b>직접 겪은 경험과 기억</b>으로 계절을 구분할 수 있었어요.'
+  },
+  learn: {
+    pool: '데이터 카드 보관함',
+    zones: [{id:'ai', label:'🤖 인공지능에게 줄 학습 데이터'}],
+    cards: [
+      {t:'🌡️ 기온 데이터', a:'ai', why:'계절마다 덥고 추운 정도가 달라요.'},
+      {t:'☔ 강수량 데이터', a:'ai', why:'여름에는 비가 아주 많이 와요.'},
+      {t:'💧 습도 데이터', a:'ai', why:'여름은 습하고, 겨울은 건조해요.'},
+      {t:'🌼 꽃가루 양 데이터', a:'ai', why:'봄에는 꽃가루가 많이 날려요.'},
+      {t:'🌸 계절별 꽃 데이터', a:'ai', why:'벚꽃은 봄, 코스모스는 가을처럼 피는 꽃이 달라요.'},
+      {t:'🧥 계절별 옷차림 사진', a:'ai', why:'겨울엔 두꺼운 옷, 여름엔 반팔을 입어요.'},
+      {t:'🎤 아이돌 노래 순위', a:null, why:'노래 순위는 계절과 관계없이 바뀌어요.'},
+      {t:'📏 우리 반 친구들 키', a:null, why:'키는 계절을 알려 주지 않아요.'},
+      {t:'🍜 라면 가격', a:null, why:'물건 가격은 계절의 특징이 아니에요.'},
+      {t:'🔮 오늘의 운세', a:null, why:'운세는 날씨나 계절과 관계없어요.'},
+      {t:'🐱 고양이 사진 개수', a:null, why:'고양이 사진은 계절과 관계없이 찍을 수 있어요.'},
+      {t:'⚽ 축구 경기 점수', a:null, why:'경기 점수는 계절을 구분하는 데 도움이 안 돼요.'},
+      {t:'🔋 스마트폰 배터리 잔량', a:null, why:'배터리 양은 계절의 특징이 아니에요.'}
+    ],
+    done: '인공지능은 경험 대신 <b>데이터</b>로 배워요. 기온, 강수량, 습도, 꽃가루 양, 계절별 꽃 데이터처럼 <b>계절과 관련 있는 데이터</b>를 많이 줄수록 계절을 잘 구분할 수 있어요.'
+  },
+  temp: {
+    pool: '계절 카드',
+    zones: [{id:'easy', label:'😀 구분이 쉬운 계절'}, {id:'hard', label:'🤔 구분이 어려운 계절'}],
+    cards: [
+      {t:'🌸 봄 (12.3℃)', a:'hard'}, {t:'☀️ 여름 (24.7℃)', a:'easy'},
+      {t:'🍁 가을 (14.7℃)', a:'hard'}, {t:'⛄ 겨울 (-0.3℃)', a:'easy'}
+    ],
+    done: '<b>여름(24.7℃)</b>과 <b>겨울(-0.3℃)</b>은 다른 계절과 기온 차이가 커서 쉽게 구분돼요. 하지만 <b>봄(12.3℃)</b>과 <b>가을(14.7℃)</b>은 2.4℃밖에 차이 나지 않아서 평균기온만으로는 헷갈려요. 그래서 다른 데이터가 더 필요해요!'
+  },
+  more: {
+    pool: '추가 데이터 카드 보관함',
+    zones: [{id:'ai', label:'➕ 추가하면 좋은 데이터'}],
+    cards: [
+      {t:'🌬️ 풍속', a:'ai', why:'겨울에는 차가운 바람이 세게 불어요.'},
+      {t:'❄️ 적설량', a:'ai', why:'눈은 주로 겨울에만 쌓여요.'},
+      {t:'🥶 체감온도', a:'ai', why:'기온이 같아도 바람·습도에 따라 느끼는 온도가 달라요.'},
+      {t:'☁️ 구름양', a:'ai', why:'가을에는 구름이 적고 맑은 날이 많아요.'},
+      {t:'🧭 대기압', a:'ai', why:'계절마다 영향을 주는 공기 덩어리(기단)가 달라 기압도 달라요.'},
+      {t:'🌅 낮의 길이', a:'ai', why:'봄은 낮이 점점 길어지고, 가을은 점점 짧아져요.'},
+      {t:'🌊 바다 수온', a:'ai', why:'봄 바다는 아직 차갑고, 가을 바다는 아직 따뜻해요.'},
+      {t:'🌫️ 황사 발생 횟수', a:'ai', why:'황사는 주로 봄에 많이 발생해요.'},
+      {t:'🍽️ 급식 메뉴 인기 순위', a:null, why:'급식 인기는 날씨보다 입맛에 따라 달라요.'},
+      {t:'🚌 버스 요금', a:null, why:'요금은 계절과 관계없이 정해져요.'},
+      {t:'🎨 좋아하는 색깔', a:null, why:'좋아하는 색은 사람마다 다를 뿐, 계절의 특징이 아니에요.'},
+      {t:'🎮 게임 레벨', a:null, why:'게임 레벨은 계절과 관계없어요.'},
+      {t:'📖 교과서 쪽수', a:null, why:'쪽수는 계절과 아무 관계가 없어요.'},
+      {t:'📶 와이파이 속도', a:null, why:'인터넷 속도는 계절을 알려 주지 않아요.'}
+    ],
+    done: '풍속, 적설량, 체감온도, 구름양, 대기압처럼 <b>계절에 따라 달라지는 데이터</b>를 더하면 인공지능이 봄과 가을처럼 헷갈리는 계절도 더 정확하게 구분할 수 있어요.'
+  }
+};
+
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- 보드 만들기 ---------- */
+function build(act) {
+  const def = DATA[act];
+  const board = $(`.board[data-act="${act}"]`);
+  board.innerHTML = '';
+  const pool = el('div', 'pool'); pool.dataset.zone = 'pool';
+  pool.append(el('div', 'pool-head', `🗂️ ${def.pool || '카드 보관함'} — 카드를 끌어서 아래 칸에 놓으세요`));
+  const poolBody = el('div', 'zone-body'); pool.append(poolBody);
+  const zones = el('div', 'zones' + (def.zones.length === 1 ? ' one' : ''));
+  zones.style.gridTemplateColumns = `repeat(${def.zones.length}, 1fr)`;
+  def.zones.forEach(z => {
+    const zone = el('div', `zone z-${z.id}`); zone.dataset.zone = z.id;
+    zone.append(el('h3', '', z.label), el('div', 'zone-body'));
+    zones.append(zone);
+  });
+  shuffle(def.cards).forEach(c => {
+    const d = el('div', 'card', c.t);
+    d.dataset.a = c.a || 'pool';
+    if (c.why) d.dataset.why = c.why;
+    poolBody.append(d);
+  });
+  board.append(pool, zones);
+  $(`[data-fb="${act}"]`).innerHTML = '';
+  $(`[data-fb="${act}"]`).className = 'feedback';
+}
+
+/* ---------- 드래그 (마우스 + 터치) ---------- */
+let drag = null, selected = null;
+
+function zoneAt(x, y, card) {
+  const t = document.elementFromPoint(x, y);
+  const z = t && t.closest('[data-zone]');
+  return z && z.closest('.board') === card.closest('.board') ? z : null;
+}
+function moveCard(card, zone) {
+  const body = zone.querySelector('.zone-body');
+  if (card.parentElement !== body) body.append(card);
+  card.classList.remove('ok', 'bad', 'selected');
+  card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+  const fb = $(`[data-fb="${card.closest('.board').dataset.act}"]`);
+  fb.innerHTML = ''; fb.className = 'feedback';
+}
+function clearOver() { $$('.over').forEach(e => e.classList.remove('over')); }
+function deselect() {
+  if (selected) selected.classList.remove('selected');
+  $$('.hint-target').forEach(e => e.classList.remove('hint-target'));
+  selected = null;
+}
+
+document.addEventListener('pointerdown', e => {
+  const card = e.target.closest('.card');
+  if (!card || e.button > 0) return;
+  e.preventDefault();
+  drag = { card, sx: e.clientX, sy: e.clientY, started: false };
+});
+
+document.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const { card } = drag;
+  if (!drag.started) {
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
+    deselect();
+    const r = card.getBoundingClientRect();
+    const g = card.cloneNode(true);
+    g.classList.remove('ok', 'bad', 'pop');
+    g.classList.add('ghost');
+    g.style.width = r.width + 'px';
+    document.body.append(g);
+    drag.ghost = g; drag.ox = e.clientX - r.left; drag.oy = e.clientY - r.top;
+    card.classList.add('placeholder');
+    drag.started = true;
+  }
+  drag.ghost.style.transform = `translate(${e.clientX - drag.ox}px, ${e.clientY - drag.oy}px)`;
+  clearOver();
+  const z = zoneAt(e.clientX, e.clientY, card);
+  if (z) z.classList.add('over');
+  if (e.clientY < 50) window.scrollBy(0, -12);
+  else if (e.clientY > innerHeight - 50) window.scrollBy(0, 12);
+});
+
+function endDrag(e, cancel) {
+  if (!drag) return;
+  const { card } = drag;
+  if (drag.started) {
+    const z = cancel ? null : zoneAt(e.clientX, e.clientY, card);
+    drag.ghost.remove();
+    card.classList.remove('placeholder');
+    if (z) moveCard(card, z);
+    clearOver();
+  } else if (!cancel) {
+    // 탭: 카드 선택 → 칸을 누르면 이동
+    if (selected === card) deselect();
+    else {
+      deselect();
+      selected = card; card.classList.add('selected');
+      card.closest('.board').classList.add('hint-target');
+    }
+  }
+  drag = null;
+}
+document.addEventListener('pointerup', e => endDrag(e, false));
+document.addEventListener('pointercancel', e => endDrag(e, true));
+
+document.addEventListener('click', e => {
+  if (!selected || e.target.closest('.card')) return;
+  const z = e.target.closest('[data-zone]');
+  if (z && z.closest('.board') === selected.closest('.board')) { moveCard(selected, z); deselect(); }
+  else if (!e.target.closest('button')) deselect();
+});
+
+/* ---------- 채점 ---------- */
+const solved = new Set();
+
+function check(act) {
+  const def = DATA[act];
+  const board = $(`.board[data-act="${act}"]`);
+  const fb = $(`[data-fb="${act}"]`);
+  const cards = $$('.card', board);
+  const hasDistractor = def.cards.some(c => !c.a);
+  let wrong = [], missed = [], wrongOut = 0;
+  cards.forEach(c => {
+    const loc = c.closest('[data-zone]').dataset.zone;
+    c.classList.remove('ok', 'bad');
+    if (loc === c.dataset.a) { if (loc !== 'pool') c.classList.add('ok'); }
+    else if (loc === 'pool') missed.push(c);
+    else { void c.offsetWidth; c.classList.add('bad'); wrong.push(c); }
+  });
+
+  if (!wrong.length && !missed.length) return win(act);
+
+  let html = '';
+  const placed = cards.filter(c => c.closest('[data-zone]').dataset.zone !== 'pool');
+  const good = placed.length - wrong.length;
+  if (hasDistractor) {
+    html += `<div class="sum">🔍 고른 카드 ${placed.length}장 중 ${good}장이 알맞아요!</div>`;
+    if (wrong.length) {
+      html += `<div>❌ 계절과 관계없는 이상한 카드가 ${wrong.length}장 섞여 있어요:</div><ul>`;
+      html += wrong.map(c => `<li><b>${c.textContent}</b> — ${c.dataset.why}</li>`).join('') + '</ul>';
+    }
+    if (missed.length) html += `<div style="margin-top:6px">💡 보관함에 아직 쓸모 있는 데이터 카드가 <b>${missed.length}장</b> 남아 있어요. 더 찾아보세요!</div>`;
+  } else {
+    html += `<div class="sum">🔍 ${cards.length}장 중 ${cards.length - wrong.length - missed.length}장 정답!</div>`;
+    if (wrong.length) html += `<div>❌ 빨간 카드는 다른 칸으로 옮겨 보세요.</div>`;
+    if (missed.length) html += `<div>📦 아직 놓지 않은 카드가 ${missed.length}장 있어요.</div>`;
+  }
+  fb.className = 'feedback';
+  fb.innerHTML = html;
+}
+
+function win(act, revealed) {
+  const def = DATA[act];
+  const fb = $(`[data-fb="${act}"]`);
+  let html = `<div class="sum">${revealed ? '📘 정답을 확인해 봐요' : '🎉 모두 정답! 훌륭해요!'}</div><div class="explain">${def.done}</div>`;
+  const withWhy = def.cards.filter(c => c.why);
+  if (withWhy.length) {
+    html += `<div class="why-grid">` + withWhy.map(c =>
+      `<div><b>${c.a ? '✅' : '🚫'} ${c.t}</b>${c.why}</div>`).join('') + `</div>`;
+  }
+  fb.className = 'feedback win';
+  fb.innerHTML = html;
+  if (!revealed) { confetti(); solved.add(act); markTabs(); }
+}
+
+function solve(act) {
+  const board = $(`.board[data-act="${act}"]`);
+  deselect();
+  $$('.card', board).forEach(c => {
+    const z = board.querySelector(`[data-zone="${c.dataset.a}"]`);
+    z.querySelector('.zone-body').append(c);
+    c.classList.remove('bad');
+    c.classList.toggle('ok', c.dataset.a !== 'pool');
+  });
+  win(act, true);
+}
+
+function confetti() {
+  const colors = ['#ff8fb1', '#ffb020', '#e8743b', '#5aa9e6', '#7ab929', '#9b6ef3'];
+  for (let i = 0; i < 60; i++) {
+    const c = el('div', 'confetti');
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = 1.6 + Math.random() * 1.6 + 's';
+    c.style.animationDelay = Math.random() * .4 + 's';
+    document.body.append(c);
+    setTimeout(() => c.remove(), 3800);
+  }
+}
+
+/* ---------- 탭 ---------- */
+const stepAct = ['features', 'learn', 'temp', 'more'];
+function go(n) {
+  $$('section.act').forEach(s => s.classList.toggle('on', +s.dataset.step === n));
+  $$('.tab').forEach(t => t.classList.toggle('on', +t.dataset.go === n));
+  deselect();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function markTabs() { $$('.tab').forEach(t => t.classList.toggle('done', solved.has(stepAct[+t.dataset.go]))); }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.go) go(+b.dataset.go);
+  if (b.dataset.check) check(b.dataset.check);
+  if (b.dataset.reset) { deselect(); build(b.dataset.reset); }
+  if (b.dataset.solve) solve(b.dataset.solve);
+  if (b.dataset.show) $('#' + b.dataset.show).classList.toggle('show');
+});
+
+/* ---------- 평균기온 줄 ---------- */
+(function thermo() {
+  const axis = $('#axis'), min = -5, max = 30;
+  const pos = v => ((v - min) / (max - min) * 100) + '%';
+  for (let v = min; v <= max; v += 5) {
+    const t = el('div', 'tick', v); t.style.left = pos(v); axis.append(t);
+  }
+  [['봄', 12.3, '#ff8fb1', false], ['가을', 14.7, '#e8743b', true], ['여름', 24.7, '#ffb020', false], ['겨울', -0.3, '#5aa9e6', false]]
+    .forEach(([n, v, c, alt]) => {
+      const d = el('div', 'dot' + (alt ? ' alt' : ''), `<span>${n} ${v}℃</span>`);
+      d.style.left = pos(v); d.style.background = c; axis.append(d);
+    });
+})();
+
+Object.keys(DATA).forEach(build);
+</script>
+</body>
+</html>
